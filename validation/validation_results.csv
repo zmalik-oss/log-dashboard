@@ -1,0 +1,21 @@
+file,detected,parsed_%,lines,incidents,High,Medium,Low,lines_in_High_%,kw_lines_flagged_%,other_lines_flagged_%,top10_overlap_min,incidents_changing_tier_%,seconds
+Android_2k.log,Android logcat,100,2000,217,0,4,213,0.0,100.0,0.2,0.82,0.0,0.64
+Apache_2k.log,Apache / Nginx error log,100,2000,37,0,35,2,0.0,100.0,0.0,0.18,0.0,0.51
+Apache_access_10k.log,Apache / Nginx access log (common / combined),100,10000,184,1,16,167,0.1,58.8,61.0,0.54,0.0,1.05
+BETH_sample_18k.csv,Kernel syscall telemetry (BETH / Tracee schema),100,18000,87,10,26,51,16.8,,17.6,1.0,0.0,1.65
+BGL_2k.log,BlueGene/L supercomputer (RAS),100,2000,310,89,8,213,18.6,49.3,2.7,0.33,0.0,0.78
+HDFS_2k.log,Hadoop HDFS,100,2000,29,0,2,27,0.0,100.0,0.0,0.54,0.0,0.72
+HPC_2k.log,HPC cluster events,100,2000,131,3,2,126,1.6,3.8,4.9,0.82,0.0,0.51
+Hadoop_2k.log,"Java log4j (Hadoop, YARN, MapReduce, Kafka)",100,2000,273,2,10,261,0.1,31.5,0.1,0.82,0.0,0.84
+HealthApp_2k.log,Mobile app (pipe-delimited),100,2000,77,0,1,76,0.0,11.1,0.0,0.67,0.0,0.51
+Linux_2k.log,"Linux / macOS syslog, auth.log, secure, OpenSSH",100,2000,187,4,43,140,8.5,90.4,11.0,0.67,0.0,0.56
+Mac_2k.log,"Linux / macOS syslog, auth.log, secure, OpenSSH",97,2000,434,0,7,427,0.0,1.4,0.8,0.67,0.0,1.03
+OpenSSH_2k.log,"Linux / macOS syslog, auth.log, secure, OpenSSH",100,2000,47,15,12,20,92.6,96.7,94.6,0.82,0.0,0.51
+OpenStack_2k.log,"OpenStack (nova, neutron, ...)",100,2000,52,0,0,52,0.0,0.0,0.0,0.82,0.0,1.01
+Proxifier_2k.log,Proxifier / proxy client,100,2000,572,0,0,572,0.0,0.0,0.0,1.0,0.0,0.94
+Spark_2k.log,Apache Spark,100,2000,390,0,0,390,0.0,,0.0,0.54,0.0,0.84
+Thunderbird_2k.log,Thunderbird supercomputer (syslog),100,2000,279,1,1,277,0.0,18.2,0.1,0.67,0.0,0.77
+Windows_2k.log,Windows CBS / servicing log,100,2000,945,0,2,943,0.0,1.6,0.0,0.54,0.0,1.26
+Zookeeper_2k.log,Apache ZooKeeper,100,2000,110,0,16,94,0.0,4.9,0.1,1.0,0.0,0.64
+demo_auth.log,"Linux / macOS syslog, auth.log, secure, OpenSSH",100,672,21,4,2,15,18.3,87.0,0.9,0.82,0.0,0.45
+demo_windows_security.csv,Structured export (CSV),100,297,76,5,2,69,15.2,71.4,2.9,1.0,0.0,0.54
