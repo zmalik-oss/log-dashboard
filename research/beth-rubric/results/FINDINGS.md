@@ -85,3 +85,23 @@ Do not report v2 as a held-out result. If the team adopts the rule, say it was a
 - Baselines are event-level only; the rubric's natural unit is the action group, so compare like with like.
 - `evil` is the dataset's label. The 83 disagreements deserve a manual read, and a few may be label noise.
 - Rules were written by the team and tuned on one validation split, so some fit to this data is unavoidable.
+
+## Machine-learning models (added after the rubric results; test split, action-group level)
+
+Unsupervised models fit on attack-free training groups, each allowed the rubric's own validation false-alarm budget
+(1.91% of groups). Process names are not features. Training-host features use a baseline fit on the other hosts.
+Full tables: `results/ml-models-real-beth/report.md`. Run with `python -m triage benchmark --data-dir data/beth --ml`.
+
+| Method | Precision | Recall | F1 | ROC AUC |
+|---|---|---|---|---|
+| Rubric score >= 40 | 0.650 | 0.406 | 0.500 | 0.732 |
+| Isolation Forest, group features | 0.576 | 0.148 | 0.236 | 0.742 |
+| Local Outlier Factor, group features | 0.500 | 0.023 | 0.045 | 0.444 |
+| **Hybrid: Isolation Forest + rubric scores** | 0.739 | 0.531 | 0.618 | 0.763 |
+
+What this does and does not show:
+- The hybrid is the best of the four at the group level, but the gain over the rubric (F1 0.50 to 0.62, AUC 0.73 to 0.76) is
+  modest and the test split has only 258 groups, so it should be called promising, not proven.
+- Behavior features alone do not beat the rubric. Local Outlier Factor does worse than chance (AUC 0.44) on this data.
+- Event-level scores (hybrid 0.94) are dominated by the single `tsm` process and are not a fair headline.
+- Nothing here was tuned on test, but all of it was designed after seeing the rubric's test results.

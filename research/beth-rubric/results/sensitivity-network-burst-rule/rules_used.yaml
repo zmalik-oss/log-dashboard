@@ -4,7 +4,7 @@
 grouping:
   gap_seconds: 5.0        # events from the same host+process more than this far apart start a new action group
 
-tiers:                    # from the project rubric (Iman's framework)
+tiers:                    # from the project rubric (the team's framework)
   medium_min: 40          # 40-69  -> flag for human investigation
   high_min: 70            # 70-100 -> high-priority alert
 
@@ -98,4 +98,4 @@ ioc:
   # with at least that many failed non-routine network calls (connect/bind/accept...) counts as an
   # indicator of compromise (port-scan or brute-force burst). The largest burst in attack-free train and
   # validation data is 16, so 100 is a defensible value. Turning it on is a team decision.
-  network_burst_min_failures: null
+  network_burst_min_failures: 100

@@ -130,3 +130,9 @@ def test_network_burst_is_off_by_default_and_opt_in(rules, scored):
     # everything else is untouched by switching it on
     other = g2["processName"] != "portscan"
     assert g2.loc[other, "score"].tolist() == groups.loc[other, "score"].tolist()
+
+
+def test_ml_features_exclude_labels_and_process_names():
+    from triage.ml import FEATURES, FEATURES_HYBRID
+    banned = {"sus", "evil", "evil_any", "sus_any", "processName", "hostName", "processId"}
+    assert not banned & set(FEATURES_HYBRID)

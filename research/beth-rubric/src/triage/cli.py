@@ -3,6 +3,7 @@
     python -m triage describe  --data data/beth/labelled_train.csv
     python -m triage benchmark --data-dir data/beth
     python -m triage benchmark --data-dir data/sample          # synthetic demo data
+    python -m triage benchmark --data-dir data/beth --ml       # also fit/grade the ML models
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from .config import load_rules
 from .export import _clean, export_dashboard
 from .features import add_event_features
 from .loader import describe, load_beth
+from .ml import ml_report_lines, run_ml
 from .scoring import score_events
 
 # The Kaggle download names the splits *_training_data / *_validation_data / *_testing_data.
@@ -90,9 +92,18 @@ def cmd_benchmark(a) -> int:
     results = {"framework_test": fm, "false_alarms_validation": fa,
                "baseline_sus": sus_label_baseline(e_test), "baseline_iforest": iso,
                "sweep_test": threshold_sweep(g_test)}
+    ml_scores = None
+    if a.ml:
+        print("fitting ML models (out-of-fold baseline per training host) ...")
+        budget = max(fa["group_alert_rate_medium_plus"], 0.005)
+        results["ml"], ml_scores = run_ml(feat, rules, g_val, e_val, g_test, e_test, bl, budget)
 
     (out / "metrics.json").write_text(json.dumps(_clean(results), indent=2), encoding="utf-8")
     write_report(out / "report.md", {k: str(v.name) for k, v in paths.items()}, results, a.sample)
+    if ml_scores is not None:
+        with open(out / "report.md", "a", encoding="utf-8") as f:
+            f.write("\n".join(ml_report_lines(results["ml"], fm)) + "\n")
+        ml_scores.to_csv(out / "groups_test_ml.csv")
     cols = ["group_id", "hostName", "processId", "processName", "first_ts", "n_events", "behavior",
             "privilege", "resource", "supporting", "score", "tier", "sus_any", "evil_any", "disagreement"]
     g_test[cols].to_csv(out / "groups_test.csv", index=False)
@@ -138,6 +149,7 @@ def main(argv=None) -> int:
     b.add_argument("--dashboard-dir", default="dashboard")
     b.add_argument("--rules")
     b.add_argument("--nrows", type=int)
+    b.add_argument("--ml", action="store_true", help="also fit and grade the ML models (slower)")
     b.add_argument("--sample", action="store_true", help="mark outputs as synthetic sample data")
     b.set_defaults(fn=cmd_benchmark)
 

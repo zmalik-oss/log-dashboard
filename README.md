@@ -1,83 +1,62 @@
-# BETH Risk Triage
+# Log Triage
 
-Explainable, rule-based risk scoring for host-event logs, benchmarked on the
-[BETH dataset](https://www.kaggle.com/datasets/katehighnam/beth-dataset). AIT 670 (Cloud Computing Security) group project.
+Upload logs from almost any system and get a short, ranked list of incidents instead of thousands of lines. Each incident is rated High, Medium, or Low, with the reasons shown. The analyst makes the final decision and exports the results.
 
-The scoring model is the team's *Security Analysis and Risk Classification Framework*: four weighted
-factors add up to a 0-100 score, and the score decides what a human analyst sees.
+Group project for AIT 670 (Cloud Computing Security) at George Mason University. I was the project lead.
 
-| Factor | Max | Source columns |
-|---|---|---|
-| Suspicious behavior | 40 | `eventName`, `returnValue` (attempted vs. successful) |
-| Elevated privilege and misuse | 20 | `userId` (0 = root), privilege-changing syscalls |
-| Access to sensitive resources | 20 | `eventName`, `args` (file paths and open flags) |
-| Supporting evidence | 20 | related events from the same `processId`, repeated attempts |
+![672 log lines reduced to 21 incidents, with the attack ranked first](docs/1_demo_auth.png)
 
-| Score | Tier | Action |
-|---|---|---|
-| 0-39 | Low | Log automatically |
-| 40-69 | Medium | Flag for investigation |
-| 70-100 | High | High-priority alert |
+In this demo log, 672 lines become 21 incidents. The login that followed a 120-attempt brute force is ranked first.
 
-## Design decisions
-
-1. **Labels are the answer key, never an input.** `sus` and `evil` are not read by feature extraction,
-   the baseline, or scoring (`tests/test_pipeline.py::test_scores_do_not_depend_on_labels` enforces it).
-   They are used only to benchmark, and to build a *label disagreement* review queue. That queue is how
-   we handle the rubric's sshd example: the score stays honest, and a human looks at cases where the
-   dataset and the rubric disagree.
-2. **Action groups, not single events.** Events from one host and process within 5 seconds are scored
-   together, so several syscalls from one action count once and Supporting Evidence has context.
-3. **"Normal" is learned, not guessed.** A baseline from the training split (unsupervised) tells the
-   rules which process/event pairs and file accesses are routine, so `sshd` reading `/etc/shadow` is
-   not treated like an unknown binary doing it.
-4. **Everything tunable lives in `config/rules.yaml`** (syscall categories, sensitive paths,
-   thresholds), so teammates can change behavior without touching code.
-
-## Quick start
+## Run it
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-pytest                                                # 17 tests
-
-# 1) Try it on the synthetic sample (NOT real BETH data)
-python scripts/make_sample_data.py
-python -m triage benchmark --data-dir data/sample --sample
-open dashboard/index.html                             # or double-click it
-
-# 2) Real BETH
-bash scripts/download_beth.sh                         # needs a Kaggle API token, see data/README.md
-python -m triage describe --data data/beth/labelled_training_data.csv   # check eventName values vs rules.yaml
-python -m triage benchmark --data-dir data/beth
+pip install -r requirements.txt
+streamlit run app.py        # opens http://localhost:8501
 ```
 
-Outputs land in `artifacts/` (`report.md`, `metrics.json`, `review_queue.csv`, `groups_test.csv`,
-`baseline.json`) and `dashboard/results.js`. The dashboard is a static page: no server or build step.
+Under "try sample logs", pick `demo_auth.log` (Linux) or `demo_windows_security.csv` (Windows Event Viewer export). Both are synthetic attacks.
+
+## How it works
+
+1. **Detect the format.** Syslog, OpenSSH, Apache/Nginx, Windows event exports, Hadoop, Spark, OpenStack, Android, and others are recognized automatically. Unknown files go through a generic parser.
+2. **Score each line.** About 40 rules cover failed logins, new admin accounts, cleared logs, web attacks, crashes, and more. The log's own severity level also counts.
+3. **Add anomaly detection.** An Isolation Forest is fitted on each file without labels. It can add at most 15 points, because unusual does not mean dangerous.
+4. **Group lines into incidents.** Security events are grouped by source IP and everything else by message pattern. Patterns such as a successful login right after many failures raise the score.
+5. **Rank.** High is 70 or more, Medium is 40 to 69, and Low is under 40.
+
+Files in the [BETH](https://www.kaggle.com/datasets/katehighnam/beth-dataset) syscall format use a separate Isolation Forest that was trained on that dataset.
+
+![Incident detail with reasons and next step](docs/3_detail.png)
+
+## Results
+
+Full output is in [validation/validation_results.md](validation/validation_results.md).
+
+| Check | Result |
+|---|---|
+| Synthetic attacks (2 logs, 13 attack steps) | All 13 steps rated High or Medium, and no benign incident rated High |
+| BETH sample (18,000 labeled events) | 95% precision, 100% recall for High + Medium |
+| BlueGene/L sample (2,000 labeled lines) | 33% precision, 100% recall for High + Medium |
+| 20 log files from different systems | All parsed, 97 to 100% of lines |
+
+**What these do not show:** most public logs have no labels, so the other files only check that the tool runs and behaves sensibly. We wrote the synthetic attacks ourselves. On BlueGene/L the tool catches every alert, but two thirds of what it flags is noise.
+
+### What we learned in the first phase
+
+We started with a hand-written scoring rubric for BETH ([research/beth-rubric](research/beth-rubric)). Measured per group of related events, it reached an F1 of 0.50. Combining it with an Isolation Forest raised that to 0.62. Simple event-level baselines scored 0.96, but one attack process makes up 79% of that test data, so that number flatters them. [FINDINGS.md](research/beth-rubric/results/FINDINGS.md) explains what the rubric missed and why.
 
 ## Layout
 
 ```
-config/rules.yaml        rubric-to-rules settings (edit this to tune)
-src/triage/              loader, features, baseline, grouping, scoring, benchmark, export, cli
-dashboard/index.html     three-tier triage dashboard (reads dashboard/results.js)
-data/                    BETH goes in data/beth (git-ignored); synthetic sample in data/sample
-scripts/                 download_beth.sh, make_sample_data.py
-tests/                   pytest suite
-docs/                    rubric mapping, benchmark protocol, GitHub + AWS setup, course checklist
+app.py               Streamlit interface
+triage/              format detection, rules, scoring, incident grouping, BETH model
+models/              trained BETH model
+tests/               run with: pytest tests
+validate.py          full validation (needs bash fetch_samples.sh and a BETH sample)
+research/beth-rubric first phase: rubric, benchmark, ML comparison, static dashboard
 ```
 
-## Status
+## Credits
 
-| Item | State |
-|---|---|
-| Rubric implemented as code | Done, needs validation on real BETH |
-| Grouping, baseline, scoring, benchmark, dashboard | Done, run on the synthetic sample and once on real BETH |
-| Rules adapted to real BETH | Partly. `routine_min_count` tuned on validation; known rule problems and proposed fixes are in `results/FINDINGS.md` |
-| Results on real BETH | **Done once.** Rubric as written: group-level Medium+ F1 0.50; it does not beat the simple event-level baselines. See `results/FINDINGS.md` |
-| Cloud component (AWS) | Planned, see `docs/aws-deployment.md` |
-| Known gaps | Parent/child process lineage is not used; lone unprivileged port scans score Low |
-
-Numbers from `data/sample` only show the pipeline runs; do not quote them. Real-BETH results are in `results/`, and the dashboard shows them.
-
-See [docs/course-checklist.md](docs/course-checklist.md) for deliverables and [CONTRIBUTING.md](CONTRIBUTING.md) for the team workflow.
+Built by AIT 670 Group 8. I led the project. Teammates created the original BETH Isolation Forest model and the first-phase risk classification framework. Sample logs for validation come from [Loghub](https://github.com/logpai/loghub). Claude was used as a coding assistant.

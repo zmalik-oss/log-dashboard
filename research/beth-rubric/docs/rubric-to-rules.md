@@ -6,6 +6,12 @@ Terms: an **action group** is a set of events from one host and process, each wi
 **Routine** means the (process, event) or (process, file) pair appeared at least 10 times in the training
 split (`baseline.routine_min_count`, tuned on validation; see `results/FINDINGS.md`). **Non-routine** is the opposite. **Failed** means `returnValue < 0`.
 
+## Wording in the tool's output
+
+The framework's top bands are named "Confirmed malicious". The tool cannot confirm intent, only that a high-risk
+signature occurred, so its reason text says "high-risk indicator" instead (for example "High-risk indicator: modified
+or deleted log files"). The scores and tiers are unchanged. The tables below keep the framework's original band names.
+
 ## Suspicious behavior (max 40)
 
 | Pts | Rubric level | Rule in code |
@@ -58,7 +64,7 @@ privilege anomaly, each indicator of compromise, escalation, and "rare process d
 
 ## Decisions the team should confirm
 
-These were judgment calls made while turning the rubric into code. Check them with Iman before the
+These were judgment calls made while turning the rubric into code. Check them with the team before the
 report calls them final.
 
 1. **Labels as input.** The rubric says not to rely *solely* on `sus`/`evil`. We use them for no scoring at all, so the benchmark is not circular. If the team wants them as one weak input, the benchmark must change (hold them out of the evaluation).
@@ -67,5 +73,5 @@ report calls them final.
 4. **BETH `eventName` coverage.** The syscall lists were written from general knowledge of Linux and eBPF tracing, not from the data. Run `describe` on real BETH and update `risky_syscalls` and `path_events`.
 5. **Process-name trust.** An attacker who names a binary `sshd` inherits sshd's baseline. Worth a sentence in the report's limitations.
 6. **Not implemented:** parent/child lineage (a child of a flagged process is not boosted) and time-of-day features.
-7. **Optional network-burst indicator (off by default).** On real BETH the rubric as written rates a flood of failed connections as Low. `ioc.network_burst_min_failures` adds a burst indicator; it is not part of the written rubric, so turning it on needs the team's approval (and Iman's).
+7. **Optional network-burst indicator (off by default).** On real BETH the rubric as written rates a flood of failed connections as Low. `ioc.network_burst_min_failures` adds a burst indicator; it is not part of the written rubric, so turning it on needs the team's approval (and the team's).
 8. **Rule fixes found by error analysis on test** (not yet applied): treat not-found (-2) lookups, such as the dynamic linker probing `/etc/ld.so.preload`, as non-suspicious, and exclude in-progress (-114/-115) connect codes from "failed". Details in `results/FINDINGS.md`.
